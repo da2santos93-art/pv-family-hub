@@ -1079,7 +1079,7 @@
         <div class="section-head">
           <span class="tier-tag tier-must">Christmas dinner</span>
           <h2 id="dinner-h">Nochebuena — Wed Dec 24</h2>
-          <p>The one meal we should decide together. Suggest a plan below — cook at the house, order in, or a restaurant — and heart the ones you love. Most hearts wins; if it's a restaurant for 11, we'll need to book it soon.</p>
+          <p>The one meal we should decide together. Nominate a plan below — cook at the house, order in, or a restaurant — then everyone votes: heart the ones you love, downvote the ones you don't. Highest score wins; if it's a restaurant for 11, we'll need to book it soon.</p>
         </div>
         <div style="margin-top:6px">
           <p class="empty-note" id="sugDinnerEmpty">No ideas yet — be the first to add one below.</p>
@@ -1431,6 +1431,7 @@
         /* ---------------- Shared state ---------------- */
         var S = {
           votes: { act: {}, eat: {}, sugAct: {}, sugEat: {}, sugDinner: {} },
+          downvotes: { sugDinner: {} },
           rsvps: {}, sugAct: {}, sugEat: {}, sugDinner: {},
           dayplan: {}, rides: {}, expenses: {}, bring: {}, rooms: {}, board: {}
         };
@@ -1615,6 +1616,81 @@
         wireSugForm("sugAct");
         wireSugForm("sugEat");
         wireSugForm("sugDinner");
+
+        /* ---------------- Christmas dinner (nominate + up/down vote) ---------------- */
+        function thumbDownSVG() {
+          return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm20-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L12.17 1 5.59 7.59C5.22 7.95 5 8.45 5 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>';
+        }
+        function toggleDown(id) {
+          if (!guard()) return;
+          var cur = S.downvotes.sugDinner[id] && S.downvotes.sugDinner[id][me];
+          var ref = db.ref("downvotes/sugDinner/" + id + "/" + me);
+          if (cur) ref.remove(); else ref.set(true);
+        }
+        function renderDinner() {
+          var list = document.getElementById("sugDinnerList");
+          var empty = document.getElementById("sugDinnerEmpty");
+          if (!list || !empty) return;
+          var items = S.sugDinner || {};
+          var ks = keys(items);
+          function net(k) {
+            return keys(S.votes.sugDinner[k] || {}).length - keys((S.downvotes.sugDinner || {})[k] || {}).length;
+          }
+          ks.sort(function (a, b) {
+            if (net(b) !== net(a)) return net(b) - net(a);
+            return (items[a].ts || 0) - (items[b].ts || 0);
+          });
+          empty.style.display = ks.length ? "none" : "";
+          list.innerHTML = "";
+          ks.forEach(function (k) {
+            var it = items[k];
+            var box = el("div", "sug-item");
+            var v = S.votes.sugDinner[k] || {};
+            var d = (S.downvotes.sugDinner || {})[k] || {};
+            var vnames = keys(v), dnames = keys(d);
+
+            var hb = el("button", "eat-fav");
+            hb.type = "button";
+            hb.setAttribute("aria-label", "Vote up " + (it.name || "idea"));
+            hb.setAttribute("aria-pressed", (me && v[me]) ? "true" : "false");
+            hb.innerHTML = heartSVG();
+            hb.appendChild(el("span", null, vnames.length ? String(vnames.length) : ""));
+            hb.addEventListener("click", function () { toggleVote("sugDinner", k); });
+            box.appendChild(hb);
+
+            var db2 = el("button", "eat-fav down-fav");
+            db2.type = "button";
+            db2.setAttribute("aria-label", "Vote down " + (it.name || "idea"));
+            db2.setAttribute("aria-pressed", (me && d[me]) ? "true" : "false");
+            db2.innerHTML = thumbDownSVG();
+            db2.appendChild(el("span", null, dnames.length ? String(dnames.length) : ""));
+            db2.addEventListener("click", function () { toggleDown(k); });
+            box.appendChild(db2);
+
+            var txt = el("div", "txt");
+            txt.appendChild(el("h4", null, it.name || ""));
+            if (it.note) txt.appendChild(el("p", null, it.note));
+            txt.appendChild(el("span", "by", "Nominated by " + (it.by || "someone")));
+            var score = vnames.length - dnames.length;
+            var wl = el("div", "who-line", "Score: " + score + (vnames.length ? " · ♥ " + fmtNames(vnames) : "") + (dnames.length ? " · 👎 " + fmtNames(dnames) : ""));
+            txt.appendChild(wl);
+            box.appendChild(txt);
+
+            if (me && it.by === me) {
+              var del = el("button", "del", "×");
+              del.type = "button";
+              del.setAttribute("aria-label", "Delete my idea " + (it.name || ""));
+              del.addEventListener("click", function () {
+                if (!guard()) return;
+                db.ref("suggestions/sugDinner/" + k).remove();
+                db.ref("votes/sugDinner/" + k).remove();
+                db.ref("downvotes/sugDinner/" + k).remove();
+              });
+              box.appendChild(del);
+            }
+            list.appendChild(box);
+          });
+        }
 
         /* ---------------- Day plan pins ---------------- */
         var dayEls = [];
@@ -2017,7 +2093,7 @@
           paintAllItems();
           renderSug("sugAct");
           renderSug("sugEat");
-          renderSug("sugDinner");
+          renderDinner();
           renderDayplan();
           renderRides();
           renderExpenses();
@@ -2032,13 +2108,18 @@
             var v = s.val() || {};
             S.votes.act = v.act || {}; S.votes.eat = v.eat || {};
             S.votes.sugAct = v.sugAct || {}; S.votes.sugEat = v.sugEat || {}; S.votes.sugDinner = v.sugDinner || {};
-            paintAllItems(); renderSug("sugAct"); renderSug("sugEat"); renderSug("sugDinner");
+            paintAllItems(); renderSug("sugAct"); renderSug("sugEat"); renderDinner();
           });
           db.ref("rsvps").on("value", function (s) { S.rsvps = s.val() || {}; paintAllItems(); });
           db.ref("suggestions").on("value", function (s) {
             var v = s.val() || {};
             S.sugAct = v.sugAct || {}; S.sugEat = v.sugEat || {}; S.sugDinner = v.sugDinner || {};
-            renderSug("sugAct"); renderSug("sugEat"); renderSug("sugDinner");
+            renderSug("sugAct"); renderSug("sugEat"); renderDinner();
+          });
+          db.ref("downvotes").on("value", function (s) {
+            var v = s.val() || {};
+            S.downvotes.sugDinner = v.sugDinner || {};
+            renderDinner();
           });
           db.ref("dayplan").on("value", function (s) { S.dayplan = s.val() || {}; renderDayplan(); });
           db.ref("rides").on("value", function (s) { S.rides = s.val() || {}; renderRides(); });
