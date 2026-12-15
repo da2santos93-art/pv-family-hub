@@ -466,6 +466,7 @@
         <a class="navlink" href="#crew">Who's coming</a>
         <a class="navlink" href="#do">Things to do</a>
         <a class="navlink" href="#eat">Where to eat</a>
+        <a class="navlink" href="#dinner">Christmas dinner</a>
         <a class="navlink" href="#plan">Day plan</a>
         <a class="navlink" href="#rides">Rides</a>
         <a class="navlink" href="#money">Expenses</a>
@@ -1073,6 +1074,27 @@
         </div>
       </section>
 
+      <!-- ================= CHRISTMAS DINNER ================= -->
+      <section id="dinner" aria-labelledby="dinner-h">
+        <div class="section-head">
+          <span class="tier-tag tier-must">Christmas dinner</span>
+          <h2 id="dinner-h">Nochebuena — Wed Dec 24</h2>
+          <p>The one meal we should decide together. Suggest a plan below — cook at the house, order in, or a restaurant — and heart the ones you love. Most hearts wins; if it's a restaurant for 11, we'll need to book it soon.</p>
+        </div>
+        <div style="margin-top:6px">
+          <p class="empty-note" id="sugDinnerEmpty">No ideas yet — be the first to add one below.</p>
+          <div class="sug-list" id="sugDinnerList"></div>
+          <form class="form-card" id="sugDinnerForm">
+            <h3>Suggest a Christmas dinner plan</h3>
+            <div class="form-grid two">
+              <label class="flabel">What's the idea?<input class="field" id="sugDinnerName" type="text" maxlength="80" placeholder="e.g. Pozole night at the house" /></label>
+              <label class="flabel">Short note<input class="field" id="sugDinnerNote" type="text" maxlength="160" placeholder="Who cooks, what it costs, any booking needed…" /></label>
+            </div>
+            <div><button class="btn-teal btn-small" type="submit">Add idea</button></div>
+          </form>
+        </div>
+      </section>
+
       <!-- ================= DAY PLAN ================= -->
       <section id="plan" aria-labelledby="plan-h">
         <div class="section-head">
@@ -1408,8 +1430,8 @@
 
         /* ---------------- Shared state ---------------- */
         var S = {
-          votes: { act: {}, eat: {}, sugAct: {}, sugEat: {} },
-          rsvps: {}, sugAct: {}, sugEat: {},
+          votes: { act: {}, eat: {}, sugAct: {}, sugEat: {}, sugDinner: {} },
+          rsvps: {}, sugAct: {}, sugEat: {}, sugDinner: {},
           dayplan: {}, rides: {}, expenses: {}, bring: {}, rooms: {}, board: {}
         };
 
@@ -1592,6 +1614,7 @@
         }
         wireSugForm("sugAct");
         wireSugForm("sugEat");
+        wireSugForm("sugDinner");
 
         /* ---------------- Day plan pins ---------------- */
         var dayEls = [];
@@ -1994,6 +2017,7 @@
           paintAllItems();
           renderSug("sugAct");
           renderSug("sugEat");
+          renderSug("sugDinner");
           renderDayplan();
           renderRides();
           renderExpenses();
@@ -2007,14 +2031,14 @@
           db.ref("votes").on("value", function (s) {
             var v = s.val() || {};
             S.votes.act = v.act || {}; S.votes.eat = v.eat || {};
-            S.votes.sugAct = v.sugAct || {}; S.votes.sugEat = v.sugEat || {};
-            paintAllItems(); renderSug("sugAct"); renderSug("sugEat");
+            S.votes.sugAct = v.sugAct || {}; S.votes.sugEat = v.sugEat || {}; S.votes.sugDinner = v.sugDinner || {};
+            paintAllItems(); renderSug("sugAct"); renderSug("sugEat"); renderSug("sugDinner");
           });
           db.ref("rsvps").on("value", function (s) { S.rsvps = s.val() || {}; paintAllItems(); });
           db.ref("suggestions").on("value", function (s) {
             var v = s.val() || {};
-            S.sugAct = v.sugAct || {}; S.sugEat = v.sugEat || {};
-            renderSug("sugAct"); renderSug("sugEat");
+            S.sugAct = v.sugAct || {}; S.sugEat = v.sugEat || {}; S.sugDinner = v.sugDinner || {};
+            renderSug("sugAct"); renderSug("sugEat"); renderSug("sugDinner");
           });
           db.ref("dayplan").on("value", function (s) { S.dayplan = s.val() || {}; renderDayplan(); });
           db.ref("rides").on("value", function (s) { S.rides = s.val() || {}; renderRides(); });
