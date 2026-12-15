@@ -398,6 +398,7 @@
       @media (min-width: 720px) { .room-grid { grid-template-columns: 1fr 1fr; } }
       .room-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; display: grid; gap: 10px; }
       .room-card h3 { font-size: 1.15rem; }
+      .room-beds { margin: -4px 0 0; font-weight: 700; color: var(--ink-soft); font-size: 0.92rem; }
       .room-note { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; min-height: 52px; font-size: 0.95rem; }
       .room-note .none { color: var(--ink-soft); font-style: italic; }
       .board-list { display: grid; gap: 10px; }
@@ -1332,10 +1333,10 @@
         ];
 
         var ROOMS = [
-          { id: "room1", name: "Bedroom 1" },
-          { id: "room2", name: "Bedroom 2" },
-          { id: "room3", name: "Bedroom 3" },
-          { id: "room4", name: "Bedroom 4" }
+          { id: "room1", name: "Bedroom 1", beds: "🛏️ King bed · sleeps 2" },
+          { id: "room2", name: "Bedroom 2", beds: "🛏️ Queen bed · sleeps 2" },
+          { id: "room3", name: "Bedroom 3", beds: "🛏️ Two queen beds · sleeps 4" },
+          { id: "room4", name: "Bedroom 4", beds: "🛏️ Three single beds · sleeps 3" }
         ];
 
         /* ---------------- Helpers ---------------- */
@@ -1975,6 +1976,7 @@
         ROOMS.forEach(function (r) {
           var card = el("div", "room-card");
           card.appendChild(el("h3", null, r.name));
+          if (r.beds) card.appendChild(el("p", "room-beds", r.beds));
           var note = el("div", "room-note");
           var ta = el("textarea", "field");
           ta.maxLength = 300;
